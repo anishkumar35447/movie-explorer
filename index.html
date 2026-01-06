@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Movie Explorer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<body bgcolor="#0f172a" text="white">
+
+<center>
+  <h1>🎬 Movie Explorer</h1>
+  <p>Discover movies, ratings & details</p>
+</center>
+
+<hr width="80%">
+
+<center>
+  <input type="text" id="movieInput" placeholder="Enter movie title" size="30">
+  <button onclick="searchMovie()">Search</button>
+
+  <br><br>
+
+  <label>Sort:</label>
+  <select id="sortOption" onchange="sortMovies()">
+    <option value="">-- Select --</option>
+    <option value="year">By Year</option>
+    <option value="rating">By Rating</option>
+  </select>
+</center>
+
+<br>
+
+<center>
+  <p id="status"></p>
+  <p id="history"></p>
+</center>
+
+<div id="movieList" align="center"></div>
+
+<script>
+const API_KEY = "8211c5d6";
+let moviesData = [];
+
+async function searchMovie() {
+  const title = document.getElementById("movieInput").value.trim();
+  const status = document.getElementById("status");
+  const history = document.getElementById("history");
+  const list = document.getElementById("movieList");
+
+  list.innerHTML = "";
+  status.innerHTML = "";
+  
+  if (title === "") {
+    alert("Please enter movie name");
+    return;
+  }
+
+  status.innerHTML = "🔍 Searching movies...";
+  history.innerHTML = "Last searched: <b>" + title + "</b>";
+
+  const res = await fetch(`https://www.omdbapi.com/?apikey=${API_KEY}&s=${title}`);
+  const data = await res.json();
+
+  if (data.Response === "False") {
+    status.innerHTML = "<font color='red'>Movie not found!</font>";
+    return;
+  }
+
+  moviesData = [];
+
+  for (let m of data.Search) {
+    const d = await fetch(`https://www.omdbapi.com/?apikey=${API_KEY}&i=${m.imdbID}`);
+    const details = await d.json();
+    moviesData.push(details);
+  }
+
+  status.innerHTML = "🎥 Found " + moviesData.length + " movies";
+  displayMovies(moviesData);
+}
+
+function displayMovies(movies) {
+  const list = document.getElementById("movieList");
+  list.innerHTML = "";
+
+  movies.forEach((movie, index) => {
+    const shortPlot = movie.Plot.length > 120
+      ? movie.Plot.substring(0, 120) + "..."
+      : movie.Plot;
+
+    list.innerHTML += `
+      <table border="1" cellpadding="10" cellspacing="0" width="80%" bgcolor="#020617">
+        <tr>
+          <td width="30%" align="center">
+            <img src="${movie.Poster !== "N/A" ? movie.Poster : ""}" width="180">
+          </td>
+          <td>
+            <h3>${movie.Title}</h3>
+            <p><b>Year:</b> ${movie.Year}</p>
+            <p><b>Genre:</b> ${movie.Genre}</p>
+
+            <p id="plot${index}">${shortPlot}</p>
+
+            <button onclick="togglePlot(${index}, '${movie.Plot.replace(/'/g,"")}')">
+              Read More
+            </button>
+
+            <p><b>IMDb Rating:</b> ⭐ ${movie.imdbRating}</p>
+          </td>
+        </tr>
+      </table>
+      <br>
+    `;
+  });
+}
+
+function togglePlot(index, fullPlot) {
+  const p = document.getElementById("plot" + index);
+
+  if (p.innerHTML.length < fullPlot.length) {
+    p.innerHTML = fullPlot;
+  } else {
+    p.innerHTML = fullPlot.substring(0, 120) + "...";
+  }
+}
+
+function sortMovies() {
+  const opt = document.getElementById("sortOption").value;
+  let sorted = [...moviesData];
+
+  if (opt === "year") {
+    sorted.sort((a, b) => b.Year - a.Year);
+  }
+  if (opt === "rating") {
+    sorted.sort((a, b) => b.imdbRating - a.imdbRating);
+  }
+
+  displayMovies(sorted);
+}
+</script>
+
+<hr width="80%">
+
+<center>
+  <p>🎬 Movie Explorer Project | Created by <b>Anish</b> ❤️</p>
+</center>
+
+</body>
+</html>
